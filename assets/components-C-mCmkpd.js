@@ -1,0 +1,1 @@
+import"./chunk-2VFCK2OC-BP04BaUc.js";import{J as e,Y as t}from"./components-CP_B4omP.js";t();export{e as createCopyToClipboardFunction};
