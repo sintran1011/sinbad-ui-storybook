@@ -620,13 +620,13 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">2/75 API errors</a><a class="filter-pill info" data-k="infos" href="#filter-infos">74/75 infos</a><a class="filter-pill" data-k="no-api" href="#filter-no-api">18/75 without API description</a><span class="filter-pill ok" aria-disabled="true">192 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">2/192 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">2/75 API errors</a><a class="filter-pill info" data-k="infos" href="#filter-infos">74/75 infos</a><a class="filter-pill" data-k="no-api" href="#filter-no-api">18/75 without API description</a><span class="filter-pill ok" aria-disabled="true">194 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">2/194 incomplete snippets</a></div>
   </div>
 </header>
 <main>
   <div class="wrap">
     <div class="note info" style="margin-bottom: 16px;">
-            <strong>Tip:</strong> You are using <code>react-docgen</code> (the default). Generation took <strong>2.2s</strong>. For higher quality prop types, consider switching to <code>react-docgen-typescript</code> in your <code>main.ts</code>:
+            <strong>Tip:</strong> You are using <code>react-docgen</code> (the default). Generation took <strong>2.3s</strong>. For higher quality prop types, consider switching to <code>react-docgen-typescript</code> in your <code>main.ts</code>:
             <pre><code>typescript: {
   reactDocgen: 'react-docgen-typescript',
 }</code></pre>
@@ -755,7 +755,7 @@ const overviewExamples: Record&lt;string, string[]&gt; = {
   &#39;Button/StarBorderButton&#39;: [&#39;Colors&#39;],
   &#39;Button/GradientButton&#39;: [&#39;Colors&#39;],
   &#39;Button/FileExportButton&#39;: [&#39;FormatsAndStates&#39;],
-  &#39;Button/GlassIconButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/GlassIconButton&#39;: [&#39;IconColors&#39;],
   &#39;Button/IconButton&#39;: [&#39;Colors&#39;],
   &#39;Button/StarBorder&#39;: [&#39;Colors&#39;],
   &#39;Badge/Badge&#39;: [&#39;Variants&#39;],
@@ -5769,9 +5769,9 @@ surfaceClassName?: string = &#39;&#39;</code></pre>
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> Trading.GlassIconButton</h2>
       <div class="badges">
-        <label for="c-33-button-glassiconbutton-props" class="badge ok as-toggle">7 prop types</label>
+        <label for="c-33-button-glassiconbutton-props" class="badge ok as-toggle">13 prop types</label>
         <label for="c-33-button-glassiconbutton-info" class="badge info as-toggle">1 info</label>
-        <label for="c-33-button-glassiconbutton-stories" class="badge ok as-toggle">5 stories</label>
+        <label for="c-33-button-glassiconbutton-stories" class="badge ok as-toggle">7 stories</label>
         
         
       </div>
@@ -5805,13 +5805,17 @@ surfaceClassName?: string = &#39;&#39;</code></pre>
           <div class="note ok">
             <div class="row">
               <span class="ex-name">Prop types <small>(react-docgen)</small></span>
-              <span class="badge ok">7 prop types</span>
+              <span class="badge ok">13 prop types</span>
             </div>
             <pre><code>Component: .generated/trading/components/button/GlassIconButton.tsx::GlassIconButton</code></pre>
             <pre><code>Props:</code></pre>
             <pre><code>children?: ReactNode
 
 color?: string = &#39;blue&#39;
+
+dispersion?: any = GLASS_ICON_PRESETS[preset].dispersion
+
+frost?: any = GLASS_ICON_PRESETS[preset].frost
 
 icon?: ReactNode
 
@@ -5821,7 +5825,15 @@ isLoading?: boolean = false
 
 label?: string
 
-size?: any = 44</code></pre>
+plate?: any = GLASS_ICON_PRESETS[preset].plate
+
+preset?: keyof typeof GLASS_ICON_PRESETS = &#39;clear&#39;
+
+refraction?: any = GLASS_ICON_PRESETS[preset].refraction
+
+size?: any = 44
+
+tintOpacity?: any = GLASS_ICON_PRESETS[preset].tintOpacity</code></pre>
           </div>
         </div>
     
@@ -5833,7 +5845,7 @@ size?: any = 44</code></pre>
                 <div class="row">
                   <span class="ex-name">Imports</span>
                 </div>
-                <pre><code>import { Settings } from 'lucide-react';
+                <pre><code>import { Eye, Pencil, Settings, Trash2 } from 'lucide-react';
 import { GlassIconButton, VariantGallery, VariantSample } from '@sintran1011/ui';</code></pre>
               </div>
           
@@ -5847,12 +5859,7 @@ import { GlassIconButton, VariantGallery, VariantSample } from '@sintran1011/ui'
               
               <pre><code>const Default = () =&gt; {
   const { GlassIconButton } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
-  return &lt;GlassIconButton
-    color=&quot;blue&quot;
-    size={52}
-    label=&quot;Settings&quot;
-    icon={&lt;Settings /&gt;}
-  /&gt;
+  return &lt;GlassIconButton size={52} label=&quot;Settings&quot; icon={&lt;Settings /&gt;} /&gt;
 };</code></pre>
               
             </div>
@@ -5880,7 +5887,53 @@ import { GlassIconButton, VariantGallery, VariantSample } from '@sintran1011/ui'
         &#39;silver&#39;,
       ].map((color) =&gt; (
         &lt;VariantSample key={color} label={color}&gt;
-          &lt;GlassIconButton color={color} label={color} icon={&lt;Settings /&gt;} /&gt;
+          &lt;GlassIconButton preset=&quot;apps&quot; color={color} label={color} icon={&lt;Settings /&gt;} /&gt;
+        &lt;/VariantSample&gt;
+      ))}
+    &lt;/VariantGallery&gt;
+  )
+};</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Icon Colors</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const IconColors = function Demo(_, context) {
+  const { GlassIconButton } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
+  return (
+    &lt;VariantGallery&gt;
+      &lt;VariantSample label=&quot;View&quot;&gt;
+        &lt;GlassIconButton iconColor=&quot;#f97316&quot; icon={&lt;Eye /&gt;} label=&quot;View&quot; /&gt;
+      &lt;/VariantSample&gt;
+      &lt;VariantSample label=&quot;Edit&quot;&gt;
+        &lt;GlassIconButton iconColor=&quot;#3b82f6&quot; icon={&lt;Pencil /&gt;} label=&quot;Edit&quot; /&gt;
+      &lt;/VariantSample&gt;
+      &lt;VariantSample label=&quot;Delete&quot;&gt;
+        &lt;GlassIconButton iconColor=&quot;#ef4444&quot; icon={&lt;Trash2 /&gt;} label=&quot;Delete&quot; /&gt;
+      &lt;/VariantSample&gt;
+    &lt;/VariantGallery&gt;
+  )
+};</code></pre>
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Presets</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              
+              <pre><code>const Presets = function Demo(_, context) {
+  const { GlassIconButton } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
+  return (
+    &lt;VariantGallery&gt;
+      {([&#39;clear&#39;, &#39;apps&#39;] as const).map((preset) =&gt; (
+        &lt;VariantSample key={preset} label={preset}&gt;
+          &lt;GlassIconButton preset={preset} icon={&lt;Settings /&gt;} label={preset} /&gt;
         &lt;/VariantSample&gt;
       ))}
     &lt;/VariantGallery&gt;
@@ -11843,7 +11896,7 @@ const overviewExamples: Record&lt;string, string[]&gt; = {
   &#39;Button/StarBorderButton&#39;: [&#39;Colors&#39;],
   &#39;Button/GradientButton&#39;: [&#39;Colors&#39;],
   &#39;Button/FileExportButton&#39;: [&#39;FormatsAndStates&#39;],
-  &#39;Button/GlassIconButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/GlassIconButton&#39;: [&#39;IconColors&#39;],
   &#39;Button/IconButton&#39;: [&#39;Colors&#39;],
   &#39;Button/StarBorder&#39;: [&#39;Colors&#39;],
   &#39;Badge/Badge&#39;: [&#39;Variants&#39;],
