@@ -626,7 +626,7 @@
 <main>
   <div class="wrap">
     <div class="note info" style="margin-bottom: 16px;">
-            <strong>Tip:</strong> You are using <code>react-docgen</code> (the default). Generation took <strong>2.3s</strong>. For higher quality prop types, consider switching to <code>react-docgen-typescript</code> in your <code>main.ts</code>:
+            <strong>Tip:</strong> You are using <code>react-docgen</code> (the default). Generation took <strong>2.2s</strong>. For higher quality prop types, consider switching to <code>react-docgen-typescript</code> in your <code>main.ts</code>:
             <pre><code>typescript: {
   reactDocgen: 'react-docgen-typescript',
 }</code></pre>
@@ -691,7 +691,12 @@ import { useState, type ComponentType, type ReactNode } from &#39;react&#39;
 const meta = {
   title: &#39;Overview/Component Gallery&#39;,
   tags: [&#39;!autodocs&#39;],
-  parameters: { layout: &#39;fullscreen&#39;, controls: { disable: true } },
+  parameters: {
+    layout: &#39;fullscreen&#39;,
+    controls: { disable: true },
+    // Use static source because the composed examples receive a circular StoryContext.
+    docs: { source: { type: &#39;code&#39; } },
+  },
 } satisfies Meta
 
 export default meta
@@ -11774,7 +11779,12 @@ import { useState, type ComponentType, type ReactNode } from &#39;react&#39;
 const meta = {
   title: &#39;Overview/Component Gallery&#39;,
   tags: [&#39;!autodocs&#39;],
-  parameters: { layout: &#39;fullscreen&#39;, controls: { disable: true } },
+  parameters: {
+    layout: &#39;fullscreen&#39;,
+    controls: { disable: true },
+    // Use static source because the composed examples receive a circular StoryContext.
+    docs: { source: { type: &#39;code&#39; } },
+  },
 } satisfies Meta
 
 export default meta
