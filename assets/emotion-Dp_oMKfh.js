@@ -1,0 +1,1 @@
+import{_ as e,c as t}from"./emotion-BXBn9nAT.js";t();export{e as color};

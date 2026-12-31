@@ -626,7 +626,7 @@
 <main>
   <div class="wrap">
     <div class="note info" style="margin-bottom: 16px;">
-            <strong>Tip:</strong> You are using <code>react-docgen</code> (the default). Generation took <strong>2.2s</strong>. For higher quality prop types, consider switching to <code>react-docgen-typescript</code> in your <code>main.ts</code>:
+            <strong>Tip:</strong> You are using <code>react-docgen</code> (the default). Generation took <strong>2.3s</strong>. For higher quality prop types, consider switching to <code>react-docgen-typescript</code> in your <code>main.ts</code>:
             <pre><code>typescript: {
   reactDocgen: 'react-docgen-typescript',
 }</code></pre>
@@ -652,7 +652,7 @@
       <h2><span class="status-dot dot-err"></span> ComponentGallery</h2>
       <div class="badges">
         <label for="c-0-overview-component-gallery-err" class="badge err as-toggle">API error</label>
-        <label for="c-0-overview-component-gallery-info" class="badge info as-toggle">1 info</label>
+        <label for="c-0-overview-component-gallery-info" class="badge info as-toggle">2 infos</label>
         <label for="c-0-overview-component-gallery-stories" class="badge ok as-toggle">1 story</label>
         
         
@@ -679,16 +679,14 @@
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/Overview/ComponentGallery.stories.tsx: (7:0)
-&gt; 7 | const meta = {
+stories/Overview/ComponentGallery.stories.tsx: (5:0)
+&gt; 5 | const meta = {
     | ^
 
 ./stories/Overview/ComponentGallery.stories.tsx:
-import type { Meta, StoryObj } from &#39;@storybook/react-vite&#39;
-import { ArrowDownToLine, Bell, Plus, Settings, Star } from &#39;lucide-react&#39;
-import type { ReactNode } from &#39;react&#39;
-import * as Trading from &#39;../../.generated/trading&#39;
-import * as Coffee from &#39;../../.generated/coffee&#39;
+import type { Args, Meta, StoryContext, StoryObj } from &#39;@storybook/react-vite&#39;
+import { isExportStory, storyNameFromExport, toId } from &#39;storybook/internal/csf&#39;
+import { useState, type ComponentType, type ReactNode } from &#39;react&#39;
 
 const meta = {
   title: &#39;Overview/Component Gallery&#39;,
@@ -699,166 +697,290 @@ const meta = {
 export default meta
 type Story = StoryObj&lt;typeof meta&gt;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+type Example = {
+  args?: Args
+  name?: string
+  render?: (args: Args, context: StoryContext) =&gt; ReactNode
+}
+
+type ComponentStories = Record&lt;string, unknown&gt; &amp; {
+  default: Meta &amp; {
+    title: string
+    component?: ComponentType&lt;Args&gt;
+    render?: Example[&#39;render&#39;]
+  }
+}
+
+// Read the actual CSF examples so new component stories are included automatically.
+const modules = import.meta.glob&lt;ComponentStories&gt;(
+  [&#39;../*/*.stories.tsx&#39;, &#39;!../Overview/*.stories.tsx&#39;],
+  { eager: true },
+)
+
+const categoryOrder = [
+  &#39;Button&#39;,
+  &#39;Card&#39;,
+  &#39;Chart&#39;,
+  &#39;Avatar&#39;,
+  &#39;Badge&#39;,
+  &#39;Progress&#39;,
+  &#39;Input&#39;,
+  &#39;Select&#39;,
+  &#39;Form&#39;,
+  &#39;Toggle&#39;,
+  &#39;DatePicker&#39;,
+  &#39;Tabs&#39;,
+  &#39;Table&#39;,
+  &#39;Pagination&#39;,
+  &#39;Dialog&#39;,
+  &#39;Overlay&#39;,
+  &#39;Notification&#39;,
+  &#39;Feedback&#39;,
+  &#39;Layout&#39;,
+  &#39;Gallery&#39;,
+  &#39;Icon&#39;,
+  &#39;Link&#39;,
+  &#39;Timeline&#39;,
+  &#39;Effects&#39;,
+]
+
+// Prefer the existing aggregate stories for components with many visual variants.
+const overviewExamples: Record&lt;string, string[]&gt; = {
+  &#39;Button/Button&#39;: [&#39;Variants&#39;, &#39;States&#39;],
+  &#39;Button/StarBorderButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/GradientButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/FileExportButton&#39;: [&#39;FormatsAndStates&#39;],
+  &#39;Button/GlassIconButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/IconButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/StarBorder&#39;: [&#39;Colors&#39;],
+  &#39;Badge/Badge&#39;: [&#39;Variants&#39;],
+  &#39;Badge/GradientChip&#39;: [&#39;Colors&#39;],
+  &#39;Badge/NormalChip&#39;: [&#39;Colors&#39;],
+  &#39;Badge/StatusChip&#39;: [&#39;Colors&#39;],
+  &#39;Badge/TrendChip&#39;: [&#39;AllTrends&#39;],
+  &#39;Chart/Chart&#39;: [&#39;Default&#39;, &#39;Lines&#39;, &#39;Areas&#39;, &#39;Donut&#39;],
+  &#39;Chart/DonutChart&#39;: [&#39;Selectable&#39;],
+  &#39;Progress/BaseProgress&#39;: [&#39;ValuesAndColors&#39;],
+  &#39;Progress/Progress&#39;: [&#39;Values&#39;],
+  &#39;Progress/CircularProgress&#39;: [&#39;Default&#39;, &#39;Animated&#39;],
+  &#39;Input/Input&#39;: [&#39;TypesAndStates&#39;],
+  &#39;Form/Checkbox&#39;: [&#39;States&#39;],
+  &#39;Toggle/Switch&#39;: [&#39;Colors&#39;],
+  &#39;Toggle/ToggleVariants&#39;: [&#39;VariantsAndSizes&#39;],
+  &#39;DatePicker/DatePicker&#39;: [&#39;Modes&#39;],
+  &#39;Notification/BaseNotification&#39;: [&#39;Variants&#39;],
+  &#39;Notification/Toaster&#39;: [&#39;Variants&#39;],
+  &#39;Layout/PageHeader&#39;: [&#39;WithActions&#39;],
+  &#39;Gallery/Gallery&#39;: [&#39;CustomCards&#39;],
+  &#39;Avatar/Avatar&#39;: [&#39;Default&#39;, &#39;Sizes&#39;],
+}
+
+const wideComponents = new Set([
+  &#39;Button/Button&#39;,
+  &#39;Button/GlassIconButton&#39;,
+  &#39;Button/GradientButton&#39;,
+  &#39;Button/StarBorderButton&#39;,
+  &#39;Badge/GradientChip&#39;,
+  &#39;Chart/Chart&#39;,
+  &#39;Chart/DonutChart&#39;,
+  &#39;Avatar/Avatar&#39;,
+  &#39;Table/BaseTable&#39;,
+  &#39;Notification/BaseNotification&#39;,
+  &#39;Layout/LoginLayout&#39;,
+  &#39;Gallery/Gallery&#39;,
+])
+
+// These demos change the document or are designed for a full viewport.
+const isolatedHeights: Record&lt;string, number&gt; = {
+  &#39;Toggle/DarkLightToggle&#39;: 112,
+  &#39;Layout/LoginLayout&#39;: 440,
+  &#39;Effects/GlobalGlowCursor&#39;: 360,
+}
+
+function isExample(value: unknown): value is Example {
+  return typeof value === &#39;object&#39; &amp;&amp; value !== null &amp;&amp; !Array.isArray(value)
+}
+
+const components = Object.values(modules)
+  .map((module) =&gt; {
+    const { title, args, component, render } = module.default
+    const [category, name] = title.split(&#39;/&#39;)
+    const examples = Object.entries(module).flatMap(([key, value]) =&gt;
+      key !== &#39;default&#39; &amp;&amp; isExportStory(key, module.default) &amp;&amp; isExample(value)
+        ? [{ key, label: value.name ?? storyNameFromExport(key), story: value }]
+        : [],
+    )
+    const preferred = overviewExamples[title] ?? [&#39;Default&#39;]
+    const overview = examples.filter((example) =&gt; preferred.includes(example.key))
+
+    return {
+      title,
+      category,
+      name,
+      args,
+      component,
+      render,
+      examples,
+      overview: overview.length ? overview : examples.slice(0, 1),
+    }
+  })
+  .filter((component) =&gt; component.examples.length &gt; 0)
+
+type Component = (typeof components)[number]
+type Sample = Component[&#39;examples&#39;][number]
+
+const categories = [
+  ...new Set([...categoryOrder, ...components.map((component) =&gt; component.category)]),
+]
+  .map((name) =&gt; ({
+    name,
+    components: components
+      .filter((component) =&gt; component.category === name)
+      .sort((a, b) =&gt; Number(wideComponents.has(b.title)) - Number(wideComponents.has(a.title))),
+  }))
+  .filter((category) =&gt; category.components.length &gt; 0)
+
+function InlineExample({
+  component,
+  sample,
+  context,
+}: {
+  component: Component
+  sample: Sample
+  context: StoryContext
+}) {
+  const args = { ...component.args, ...sample.story.args }
+  const render = sample.story.render ?? component.render
+  if (render) return render(args, { ...context, args })
+
+  const Demo = component.component
+  return Demo ? &lt;Demo {...args} /&gt; : null
+}
+
+function ExamplePreview({
+  component,
+  sample,
+  context,
+}: {
+  component: Component
+  sample: Sample
+  context: StoryContext
+}) {
+  const height = isolatedHeights[component.title]
+  if (height) {
+    const params = new URLSearchParams({
+      id: toId(component.title, sample.label),
+      viewMode: &#39;story&#39;,
+      globals: `profile:${context.globals.profile};theme:${context.globals.theme}`,
+    })
+    return (
+      &lt;iframe
+        title={`${component.name} – ${sample.label}`}
+        src={`iframe.html?${params}`}
+        loading=&quot;lazy&quot;
+        className=&quot;w-full rounded-lg border border-border&quot;
+        height={height}
+      /&gt;
+    )
+  }
+
+  return &lt;InlineExample component={component} sample={sample} context={context} /&gt;
+}
+
+function ComponentPreview({ component, context }: { component: Component; context: StoryContext }) {
+  const [selection, setSelection] = useState(&#39;overview&#39;)
+  const samples =
+    selection === &#39;overview&#39;
+      ? component.overview
+      : selection === &#39;all&#39;
+      ? component.examples
+      : component.examples.filter((sample) =&gt; sample.key === selection)
+  const hasMultipleSamples = samples.length &gt; 1
+  const wide = wideComponents.has(component.title)
+  const chart = component.title === &#39;Chart/Chart&#39;
+
   return (
-    &lt;section className=&quot;min-w-0 space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6&quot;&gt;
-      &lt;h2 className=&quot;text-base font-semibold&quot;&gt;{title}&lt;/h2&gt;
-      {children}
-    &lt;/section&gt;
+    &lt;article
+      className={`min-w-0 rounded-xl border border-border bg-card p-4 ${
+        wide ? &#39;lg:col-span-2&#39; : &#39;&#39;
+      }`}
+    &gt;
+      &lt;div className=&quot;mb-4 flex flex-wrap items-center justify-between gap-2&quot;&gt;
+        &lt;h3 className=&quot;text-sm font-semibold&quot;&gt;{component.name}&lt;/h3&gt;
+        {component.examples.length &gt; 1 &amp;&amp; (
+          &lt;select
+            aria-label={`${component.name} example`}
+            className=&quot;max-w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-muted-foreground&quot;
+            value={selection}
+            onChange={(event) =&gt; setSelection(event.target.value)}
+          &gt;
+            &lt;option value=&quot;overview&quot;&gt;Overview&lt;/option&gt;
+            &lt;option value=&quot;all&quot;&gt;All examples&lt;/option&gt;
+            {component.examples.map((sample) =&gt; (
+              &lt;option key={sample.key} value={sample.key}&gt;
+                {sample.label}
+              &lt;/option&gt;
+            ))}
+          &lt;/select&gt;
+        )}
+      &lt;/div&gt;
+      &lt;div className={`grid min-w-0 gap-4 ${chart ? &#39;md:grid-cols-2&#39; : &#39;&#39;}`}&gt;
+        {samples.map((sample) =&gt; (
+          &lt;div key={sample.key} className=&quot;min-w-0 space-y-2&quot;&gt;
+            {hasMultipleSamples &amp;&amp; (
+              &lt;p className=&quot;text-xs font-medium text-muted-foreground&quot;&gt;
+                {chart &amp;&amp; sample.key === &#39;Default&#39; ? &#39;Bar&#39; : sample.label}
+              &lt;/p&gt;
+            )}
+            &lt;div className=&quot;-m-2 min-w-0 overflow-x-auto p-2&quot;&gt;
+              &lt;ExamplePreview
+                key={`${sample.key}-${context.globals.profile}`}
+                component={component}
+                sample={sample}
+                context={context}
+              /&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        ))}
+      &lt;/div&gt;
+    &lt;/article&gt;
   )
 }
 
 export const Gallery: Story = {
   render: function Demo(_, context) {
-    const {
-      Button,
-      StarBorderButton,
-      GradientButton,
-      FileExportButton,
-      GradientChip,
-      NormalChip,
-      StatusChip,
-      TrendChip,
-      Switch,
-      Checkbox,
-      Input,
-      BaseProgress,
-      BaseNotification,
-      GlassIconButton,
-    } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
-
     return (
-      &lt;main className=&quot;mx-auto max-w-6xl space-y-5&quot;&gt;
-        &lt;header className=&quot;py-4&quot;&gt;
+      &lt;main className=&quot;mx-auto max-w-7xl space-y-8 pb-8&quot;&gt;
+        &lt;header className=&quot;space-y-3 py-4&quot;&gt;
           &lt;h1 className=&quot;text-3xl font-bold tracking-tight&quot;&gt;Sinbad UI&lt;/h1&gt;
-          &lt;p className=&quot;mt-1 text-sm text-slate-500 dark:text-slate-400&quot;&gt;
+          &lt;p className=&quot;text-sm text-muted-foreground&quot;&gt;
             {context.globals.profile === &#39;coffee&#39; ? &#39;Quoc Hien Coffee&#39; : &#39;Trading Analyze&#39;}{&#39; &#39;}
             component gallery
+            {&#39; · &#39;}
+            {components.length} components
           &lt;/p&gt;
+          &lt;nav aria-label=&quot;Component categories&quot; className=&quot;flex flex-wrap gap-2&quot;&gt;
+            {categories.map(({ name }) =&gt; (
+              &lt;a
+                key={name}
+                href={`#${name}`}
+                className=&quot;rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent&quot;
+              &gt;
+                {name}
+              &lt;/a&gt;
+            ))}
+          &lt;/nav&gt;
         &lt;/header&gt;
-
-        &lt;Section title=&quot;Buttons&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            {([&#39;blue&#39;, &#39;green&#39;, &#39;red&#39;, &#39;orange&#39;, &#39;pink&#39;, &#39;yellow&#39;, &#39;purple&#39;, &#39;cyan&#39;] as const).map(
-              (color) =&gt; (
-                &lt;StarBorderButton key={color} color={color}&gt;
-                  &lt;Plus /&gt;
-                  {color}
-                &lt;/StarBorderButton&gt;
-              ),
-            )}
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            &lt;GradientButton color=&quot;blue&quot;&gt;Gradient&lt;/GradientButton&gt;
-            &lt;GradientButton color=&quot;green&quot; star&gt;
-              Gradient star
-            &lt;/GradientButton&gt;
-            &lt;Button variant=&quot;outline&quot;&gt;Outline&lt;/Button&gt;
-            &lt;Button variant=&quot;ghost&quot;&gt;Ghost&lt;/Button&gt;
-            &lt;Button isLoading&gt;Saving&lt;/Button&gt;
-            &lt;Button disabled&gt;Disabled&lt;/Button&gt;
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            &lt;FileExportButton format=&quot;excel&quot; className=&quot;w-auto&quot;&gt;
-              Export Excel
-            &lt;/FileExportButton&gt;
-            &lt;FileExportButton format=&quot;pdf&quot; className=&quot;w-auto&quot;&gt;
-              Export PDF
-            &lt;/FileExportButton&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-
-        &lt;Section title=&quot;Chips&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            {([&#39;blue&#39;, &#39;orange&#39;, &#39;green&#39;, &#39;purple&#39;, &#39;pink&#39;, &#39;cyan&#39;, &#39;red&#39;, &#39;slate&#39;] as const).map(
-              (color) =&gt; (
-                &lt;GradientChip key={color} text={color} color={color} /&gt;
-              ),
-            )}
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            {([&#39;blue&#39;, &#39;purple&#39;, &#39;amber&#39;, &#39;green&#39;, &#39;rose&#39;, &#39;cyan&#39;, &#39;slate&#39;] as const).map(
-              (color) =&gt; (
-                &lt;NormalChip key={color} text={color} color={color} /&gt;
-              ),
-            )}
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            &lt;StatusChip color=&quot;green&quot; text=&quot;Active&quot; /&gt;
-            &lt;StatusChip color=&quot;orange&quot; text=&quot;Pending&quot; /&gt;
-            &lt;StatusChip color=&quot;red&quot; text=&quot;Urgent&quot; /&gt;
-            &lt;StatusChip color=&quot;blue&quot; text=&quot;Reviewed&quot; /&gt;
-            &lt;StatusChip color=&quot;gray&quot; text=&quot;Archived&quot; /&gt;
-            &lt;TrendChip text=&quot;+12.5%&quot; value={12.5} /&gt;
-            &lt;TrendChip text=&quot;-4.8%&quot; value={-4.8} /&gt;
-            &lt;TrendChip text=&quot;0.0%&quot; value={0} /&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-
-        &lt;div className=&quot;grid gap-5 lg:grid-cols-2&quot;&gt;
-          &lt;Section title=&quot;Form controls&quot;&gt;
-            &lt;div className=&quot;grid gap-3 sm:grid-cols-2&quot;&gt;
-              &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-                Search
-                &lt;Input type=&quot;search&quot; placeholder=&quot;Search records&quot; /&gt;
-              &lt;/label&gt;
-              &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-                Email
-                &lt;Input type=&quot;email&quot; placeholder=&quot;name@example.com&quot; /&gt;
-              &lt;/label&gt;
-            &lt;/div&gt;
-            &lt;div className=&quot;flex flex-wrap gap-5&quot;&gt;
-              {([&#39;green&#39;, &#39;orange&#39;, &#39;blue&#39;, &#39;red&#39;] as const).map((color) =&gt; (
-                &lt;label key={color} className=&quot;flex flex-col items-start gap-2 text-xs&quot;&gt;
-                  &lt;Switch color={color} defaultChecked aria-label={color} /&gt;
-                  {color}
-                &lt;/label&gt;
+        {categories.map(({ name, components }) =&gt; (
+          &lt;section key={name} id={name} className=&quot;scroll-mt-4 space-y-3&quot;&gt;
+            &lt;h2 className=&quot;text-xl font-semibold&quot;&gt;{name}&lt;/h2&gt;
+            &lt;div className=&quot;grid items-start gap-4 lg:grid-cols-2&quot;&gt;
+              {components.map((component) =&gt; (
+                &lt;ComponentPreview key={component.title} component={component} context={context} /&gt;
               ))}
             &lt;/div&gt;
-            &lt;div className=&quot;flex flex-wrap gap-4&quot;&gt;
-              &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-                &lt;Checkbox defaultChecked /&gt;
-                Checked
-              &lt;/label&gt;
-              &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-                &lt;Checkbox /&gt;
-                Unchecked
-              &lt;/label&gt;
-              &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-                &lt;Checkbox defaultChecked=&quot;indeterminate&quot; /&gt;
-                Partial
-              &lt;/label&gt;
-            &lt;/div&gt;
-          &lt;/Section&gt;
-          &lt;Section title=&quot;Progress&quot;&gt;
-            {[
-              { value: 25, color: &#39;from-blue-500 to-cyan-400&#39; },
-              { value: 50, color: &#39;from-emerald-500 to-teal-400&#39; },
-              { value: 75, color: &#39;from-amber-500 to-orange-400&#39; },
-            ].map(({ value, color }) =&gt; (
-              &lt;div key={value} className=&quot;space-y-2&quot;&gt;
-                &lt;span className=&quot;text-sm&quot;&gt;{value}%&lt;/span&gt;
-                &lt;BaseProgress value={value} indicatorClassName={color} /&gt;
-              &lt;/div&gt;
-            ))}
-          &lt;/Section&gt;
-        &lt;/div&gt;
-        &lt;Section title=&quot;Notifications&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap gap-3&quot;&gt;
-            &lt;BaseNotification variant=&quot;success&quot; title=&quot;Saved successfully&quot; compact /&gt;
-            &lt;BaseNotification variant=&quot;warning&quot; title=&quot;Review required&quot; compact /&gt;
-            &lt;BaseNotification variant=&quot;error&quot; title=&quot;Unable to save&quot; compact /&gt;
-            &lt;BaseNotification variant=&quot;info&quot; title=&quot;New update&quot; compact /&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-        &lt;Section title=&quot;GlassIconButton&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-6&quot;&gt;
-            &lt;GlassIconButton color=&quot;blue&quot; icon={&lt;Settings /&gt;} label=&quot;Settings&quot; size={60} /&gt;
-            &lt;GlassIconButton color=&quot;purple&quot; icon={&lt;Star /&gt;} label=&quot;Favorites&quot; size={60} /&gt;
-            &lt;GlassIconButton color=&quot;green&quot; icon={&lt;ArrowDownToLine /&gt;} label=&quot;Export&quot; size={60} /&gt;
-            &lt;GlassIconButton color=&quot;orange&quot; icon={&lt;Bell /&gt;} label=&quot;Alerts&quot; size={60} /&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
+          &lt;/section&gt;
+        ))}
       &lt;/main&gt;
     )
   },
@@ -873,6 +995,10 @@ export const Gallery: Story = {
       <div class="note-title">Info</div>
       <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
     </div>
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">Specify an @import jsdoc tag on your component or your stories meta such as @import import { ComponentGallery } from &#39;my-design-system&#39;;</div>
+    </div>
         </div>
     
     
@@ -880,12 +1006,7 @@ export const Gallery: Story = {
           
           
           
-          <div class="note ok">
-                <div class="row">
-                  <span class="ex-name">Imports</span>
-                </div>
-                <pre><code>import { ArrowDownToLine, Bell, Plus, Settings, Star } from 'lucide-react';</code></pre>
-              </div>
+          
           
           
             <div class="note ok">
@@ -896,155 +1017,38 @@ export const Gallery: Story = {
               
               
               <pre><code>const Gallery = function Demo(_, context) {
-  const {
-    Button,
-    StarBorderButton,
-    GradientButton,
-    FileExportButton,
-    GradientChip,
-    NormalChip,
-    StatusChip,
-    TrendChip,
-    Switch,
-    Checkbox,
-    Input,
-    BaseProgress,
-    BaseNotification,
-    GlassIconButton,
-  } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
-
   return (
-    &lt;main className=&quot;mx-auto max-w-6xl space-y-5&quot;&gt;
-      &lt;header className=&quot;py-4&quot;&gt;
+    &lt;main className=&quot;mx-auto max-w-7xl space-y-8 pb-8&quot;&gt;
+      &lt;header className=&quot;space-y-3 py-4&quot;&gt;
         &lt;h1 className=&quot;text-3xl font-bold tracking-tight&quot;&gt;Sinbad UI&lt;/h1&gt;
-        &lt;p className=&quot;mt-1 text-sm text-slate-500 dark:text-slate-400&quot;&gt;
+        &lt;p className=&quot;text-sm text-muted-foreground&quot;&gt;
           {context.globals.profile === &#39;coffee&#39; ? &#39;Quoc Hien Coffee&#39; : &#39;Trading Analyze&#39;}{&#39; &#39;}
           component gallery
+          {&#39; · &#39;}
+          {components.length} components
         &lt;/p&gt;
+        &lt;nav aria-label=&quot;Component categories&quot; className=&quot;flex flex-wrap gap-2&quot;&gt;
+          {categories.map(({ name }) =&gt; (
+            &lt;a
+              key={name}
+              href={`#${name}`}
+              className=&quot;rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent&quot;
+            &gt;
+              {name}
+            &lt;/a&gt;
+          ))}
+        &lt;/nav&gt;
       &lt;/header&gt;
-
-      &lt;Section title=&quot;Buttons&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          {([&#39;blue&#39;, &#39;green&#39;, &#39;red&#39;, &#39;orange&#39;, &#39;pink&#39;, &#39;yellow&#39;, &#39;purple&#39;, &#39;cyan&#39;] as const).map(
-            (color) =&gt; (
-              &lt;StarBorderButton key={color} color={color}&gt;
-                &lt;Plus /&gt;
-                {color}
-              &lt;/StarBorderButton&gt;
-            ),
-          )}
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          &lt;GradientButton color=&quot;blue&quot;&gt;Gradient&lt;/GradientButton&gt;
-          &lt;GradientButton color=&quot;green&quot; star&gt;
-            Gradient star
-          &lt;/GradientButton&gt;
-          &lt;Button variant=&quot;outline&quot;&gt;Outline&lt;/Button&gt;
-          &lt;Button variant=&quot;ghost&quot;&gt;Ghost&lt;/Button&gt;
-          &lt;Button isLoading&gt;Saving&lt;/Button&gt;
-          &lt;Button disabled&gt;Disabled&lt;/Button&gt;
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          &lt;FileExportButton format=&quot;excel&quot; className=&quot;w-auto&quot;&gt;
-            Export Excel
-          &lt;/FileExportButton&gt;
-          &lt;FileExportButton format=&quot;pdf&quot; className=&quot;w-auto&quot;&gt;
-            Export PDF
-          &lt;/FileExportButton&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
-
-      &lt;Section title=&quot;Chips&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          {([&#39;blue&#39;, &#39;orange&#39;, &#39;green&#39;, &#39;purple&#39;, &#39;pink&#39;, &#39;cyan&#39;, &#39;red&#39;, &#39;slate&#39;] as const).map(
-            (color) =&gt; (
-              &lt;GradientChip key={color} text={color} color={color} /&gt;
-            ),
-          )}
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          {([&#39;blue&#39;, &#39;purple&#39;, &#39;amber&#39;, &#39;green&#39;, &#39;rose&#39;, &#39;cyan&#39;, &#39;slate&#39;] as const).map(
-            (color) =&gt; (
-              &lt;NormalChip key={color} text={color} color={color} /&gt;
-            ),
-          )}
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          &lt;StatusChip color=&quot;green&quot; text=&quot;Active&quot; /&gt;
-          &lt;StatusChip color=&quot;orange&quot; text=&quot;Pending&quot; /&gt;
-          &lt;StatusChip color=&quot;red&quot; text=&quot;Urgent&quot; /&gt;
-          &lt;StatusChip color=&quot;blue&quot; text=&quot;Reviewed&quot; /&gt;
-          &lt;StatusChip color=&quot;gray&quot; text=&quot;Archived&quot; /&gt;
-          &lt;TrendChip text=&quot;+12.5%&quot; value={12.5} /&gt;
-          &lt;TrendChip text=&quot;-4.8%&quot; value={-4.8} /&gt;
-          &lt;TrendChip text=&quot;0.0%&quot; value={0} /&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
-
-      &lt;div className=&quot;grid gap-5 lg:grid-cols-2&quot;&gt;
-        &lt;Section title=&quot;Form controls&quot;&gt;
-          &lt;div className=&quot;grid gap-3 sm:grid-cols-2&quot;&gt;
-            &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-              Search
-              &lt;Input type=&quot;search&quot; placeholder=&quot;Search records&quot; /&gt;
-            &lt;/label&gt;
-            &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-              Email
-              &lt;Input type=&quot;email&quot; placeholder=&quot;name@example.com&quot; /&gt;
-            &lt;/label&gt;
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap gap-5&quot;&gt;
-            {([&#39;green&#39;, &#39;orange&#39;, &#39;blue&#39;, &#39;red&#39;] as const).map((color) =&gt; (
-              &lt;label key={color} className=&quot;flex flex-col items-start gap-2 text-xs&quot;&gt;
-                &lt;Switch color={color} defaultChecked aria-label={color} /&gt;
-                {color}
-              &lt;/label&gt;
+      {categories.map(({ name, components }) =&gt; (
+        &lt;section key={name} id={name} className=&quot;scroll-mt-4 space-y-3&quot;&gt;
+          &lt;h2 className=&quot;text-xl font-semibold&quot;&gt;{name}&lt;/h2&gt;
+          &lt;div className=&quot;grid items-start gap-4 lg:grid-cols-2&quot;&gt;
+            {components.map((component) =&gt; (
+              &lt;ComponentPreview key={component.title} component={component} context={context} /&gt;
             ))}
           &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap gap-4&quot;&gt;
-            &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-              &lt;Checkbox defaultChecked /&gt;
-              Checked
-            &lt;/label&gt;
-            &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-              &lt;Checkbox /&gt;
-              Unchecked
-            &lt;/label&gt;
-            &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-              &lt;Checkbox defaultChecked=&quot;indeterminate&quot; /&gt;
-              Partial
-            &lt;/label&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-        &lt;Section title=&quot;Progress&quot;&gt;
-          {[
-            { value: 25, color: &#39;from-blue-500 to-cyan-400&#39; },
-            { value: 50, color: &#39;from-emerald-500 to-teal-400&#39; },
-            { value: 75, color: &#39;from-amber-500 to-orange-400&#39; },
-          ].map(({ value, color }) =&gt; (
-            &lt;div key={value} className=&quot;space-y-2&quot;&gt;
-              &lt;span className=&quot;text-sm&quot;&gt;{value}%&lt;/span&gt;
-              &lt;BaseProgress value={value} indicatorClassName={color} /&gt;
-            &lt;/div&gt;
-          ))}
-        &lt;/Section&gt;
-      &lt;/div&gt;
-      &lt;Section title=&quot;Notifications&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap gap-3&quot;&gt;
-          &lt;BaseNotification variant=&quot;success&quot; title=&quot;Saved successfully&quot; compact /&gt;
-          &lt;BaseNotification variant=&quot;warning&quot; title=&quot;Review required&quot; compact /&gt;
-          &lt;BaseNotification variant=&quot;error&quot; title=&quot;Unable to save&quot; compact /&gt;
-          &lt;BaseNotification variant=&quot;info&quot; title=&quot;New update&quot; compact /&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
-      &lt;Section title=&quot;GlassIconButton&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-6&quot;&gt;
-          &lt;GlassIconButton color=&quot;blue&quot; icon={&lt;Settings /&gt;} label=&quot;Settings&quot; size={60} /&gt;
-          &lt;GlassIconButton color=&quot;purple&quot; icon={&lt;Star /&gt;} label=&quot;Favorites&quot; size={60} /&gt;
-          &lt;GlassIconButton color=&quot;green&quot; icon={&lt;ArrowDownToLine /&gt;} label=&quot;Export&quot; size={60} /&gt;
-          &lt;GlassIconButton color=&quot;orange&quot; icon={&lt;Bell /&gt;} label=&quot;Alerts&quot; size={60} /&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
+        &lt;/section&gt;
+      ))}
     &lt;/main&gt;
   )
 };</code></pre>
@@ -1133,18 +1137,37 @@ export const Gallery: Story = {
               </div>
               
               
-              <pre><code>const Default = function Demo(args, context) {
-  const { Avatar, AvatarFallback, AvatarGroup } =
+              <pre><code>const Default = function Demo(_, context) {
+  const { Avatar, AvatarImage, AvatarFallback, AvatarGroup } =
     context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
   return (
-    &lt;AvatarGroup&gt;
-      &lt;Avatar&gt;
-        &lt;AvatarFallback&gt;ST&lt;/AvatarFallback&gt;
-      &lt;/Avatar&gt;
-      &lt;Avatar&gt;
-        &lt;AvatarFallback&gt;QH&lt;/AvatarFallback&gt;
-      &lt;/Avatar&gt;
-    &lt;/AvatarGroup&gt;
+    &lt;VariantGallery&gt;
+      &lt;VariantSample label=&quot;With image&quot;&gt;
+        &lt;Avatar size=&quot;lg&quot;&gt;
+          &lt;AvatarImage src={avatarPhoto} alt=&quot;Demo user portrait&quot; /&gt;
+          &lt;AvatarFallback&gt;AL&lt;/AvatarFallback&gt;
+        &lt;/Avatar&gt;
+      &lt;/VariantSample&gt;
+      &lt;VariantSample label=&quot;Fallback&quot;&gt;
+        &lt;Avatar size=&quot;lg&quot;&gt;
+          &lt;AvatarFallback&gt;ST&lt;/AvatarFallback&gt;
+        &lt;/Avatar&gt;
+      &lt;/VariantSample&gt;
+      &lt;VariantSample label=&quot;Group&quot;&gt;
+        &lt;AvatarGroup&gt;
+          &lt;Avatar size=&quot;lg&quot;&gt;
+            &lt;AvatarImage src={avatarPhoto} alt=&quot;Demo user portrait&quot; /&gt;
+            &lt;AvatarFallback&gt;AL&lt;/AvatarFallback&gt;
+          &lt;/Avatar&gt;
+          &lt;Avatar size=&quot;lg&quot;&gt;
+            &lt;AvatarFallback&gt;ST&lt;/AvatarFallback&gt;
+          &lt;/Avatar&gt;
+          &lt;Avatar size=&quot;lg&quot;&gt;
+            &lt;AvatarFallback&gt;QH&lt;/AvatarFallback&gt;
+          &lt;/Avatar&gt;
+        &lt;/AvatarGroup&gt;
+      &lt;/VariantSample&gt;
+    &lt;/VariantGallery&gt;
   )
 };</code></pre>
               
@@ -1157,11 +1180,16 @@ export const Gallery: Story = {
               
               
               <pre><code>const Sizes = function Demo(_, context) {
-  const { Avatar, AvatarFallback } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
+  const { Avatar, AvatarImage, AvatarFallback } =
+    context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
   return (
     &lt;VariantGallery&gt;
       {([&#39;sm&#39;, &#39;default&#39;, &#39;lg&#39;] as const).map((size) =&gt; (
         &lt;VariantSample key={size} label={size}&gt;
+          &lt;Avatar size={size}&gt;
+            &lt;AvatarImage src={avatarPhoto} alt=&quot;Demo user portrait&quot; /&gt;
+            &lt;AvatarFallback&gt;AL&lt;/AvatarFallback&gt;
+          &lt;/Avatar&gt;
           &lt;Avatar size={size}&gt;
             &lt;AvatarFallback&gt;ST&lt;/AvatarFallback&gt;
           &lt;/Avatar&gt;
@@ -11707,7 +11735,7 @@ variant?: &#39;default&#39; | &#39;dark&#39; = &#39;default&#39;</code></pre>
       <h2><span class="status-dot dot-err"></span> ComponentGallery</h2>
       <div class="badges">
         <label for="c-error-0-overview-component-gallery-err" class="badge err as-toggle">API error</label>
-        <label for="c-error-0-overview-component-gallery-info" class="badge info as-toggle">1 info</label>
+        <label for="c-error-0-overview-component-gallery-info" class="badge info as-toggle">2 infos</label>
         <label for="c-error-0-overview-component-gallery-stories" class="badge ok as-toggle">1 story</label>
         
         
@@ -11734,16 +11762,14 @@ variant?: &#39;default&#39; | &#39;dark&#39; = &#39;default&#39;</code></pre>
     <div class="note err">
       <div class="note-title">API error</div>
       <div class="note-body"><pre><code>We could not detect the component from your story file. Specify meta.component.
-stories/Overview/ComponentGallery.stories.tsx: (7:0)
-&gt; 7 | const meta = {
+stories/Overview/ComponentGallery.stories.tsx: (5:0)
+&gt; 5 | const meta = {
     | ^
 
 ./stories/Overview/ComponentGallery.stories.tsx:
-import type { Meta, StoryObj } from &#39;@storybook/react-vite&#39;
-import { ArrowDownToLine, Bell, Plus, Settings, Star } from &#39;lucide-react&#39;
-import type { ReactNode } from &#39;react&#39;
-import * as Trading from &#39;../../.generated/trading&#39;
-import * as Coffee from &#39;../../.generated/coffee&#39;
+import type { Args, Meta, StoryContext, StoryObj } from &#39;@storybook/react-vite&#39;
+import { isExportStory, storyNameFromExport, toId } from &#39;storybook/internal/csf&#39;
+import { useState, type ComponentType, type ReactNode } from &#39;react&#39;
 
 const meta = {
   title: &#39;Overview/Component Gallery&#39;,
@@ -11754,166 +11780,290 @@ const meta = {
 export default meta
 type Story = StoryObj&lt;typeof meta&gt;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+type Example = {
+  args?: Args
+  name?: string
+  render?: (args: Args, context: StoryContext) =&gt; ReactNode
+}
+
+type ComponentStories = Record&lt;string, unknown&gt; &amp; {
+  default: Meta &amp; {
+    title: string
+    component?: ComponentType&lt;Args&gt;
+    render?: Example[&#39;render&#39;]
+  }
+}
+
+// Read the actual CSF examples so new component stories are included automatically.
+const modules = import.meta.glob&lt;ComponentStories&gt;(
+  [&#39;../*/*.stories.tsx&#39;, &#39;!../Overview/*.stories.tsx&#39;],
+  { eager: true },
+)
+
+const categoryOrder = [
+  &#39;Button&#39;,
+  &#39;Card&#39;,
+  &#39;Chart&#39;,
+  &#39;Avatar&#39;,
+  &#39;Badge&#39;,
+  &#39;Progress&#39;,
+  &#39;Input&#39;,
+  &#39;Select&#39;,
+  &#39;Form&#39;,
+  &#39;Toggle&#39;,
+  &#39;DatePicker&#39;,
+  &#39;Tabs&#39;,
+  &#39;Table&#39;,
+  &#39;Pagination&#39;,
+  &#39;Dialog&#39;,
+  &#39;Overlay&#39;,
+  &#39;Notification&#39;,
+  &#39;Feedback&#39;,
+  &#39;Layout&#39;,
+  &#39;Gallery&#39;,
+  &#39;Icon&#39;,
+  &#39;Link&#39;,
+  &#39;Timeline&#39;,
+  &#39;Effects&#39;,
+]
+
+// Prefer the existing aggregate stories for components with many visual variants.
+const overviewExamples: Record&lt;string, string[]&gt; = {
+  &#39;Button/Button&#39;: [&#39;Variants&#39;, &#39;States&#39;],
+  &#39;Button/StarBorderButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/GradientButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/FileExportButton&#39;: [&#39;FormatsAndStates&#39;],
+  &#39;Button/GlassIconButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/IconButton&#39;: [&#39;Colors&#39;],
+  &#39;Button/StarBorder&#39;: [&#39;Colors&#39;],
+  &#39;Badge/Badge&#39;: [&#39;Variants&#39;],
+  &#39;Badge/GradientChip&#39;: [&#39;Colors&#39;],
+  &#39;Badge/NormalChip&#39;: [&#39;Colors&#39;],
+  &#39;Badge/StatusChip&#39;: [&#39;Colors&#39;],
+  &#39;Badge/TrendChip&#39;: [&#39;AllTrends&#39;],
+  &#39;Chart/Chart&#39;: [&#39;Default&#39;, &#39;Lines&#39;, &#39;Areas&#39;, &#39;Donut&#39;],
+  &#39;Chart/DonutChart&#39;: [&#39;Selectable&#39;],
+  &#39;Progress/BaseProgress&#39;: [&#39;ValuesAndColors&#39;],
+  &#39;Progress/Progress&#39;: [&#39;Values&#39;],
+  &#39;Progress/CircularProgress&#39;: [&#39;Default&#39;, &#39;Animated&#39;],
+  &#39;Input/Input&#39;: [&#39;TypesAndStates&#39;],
+  &#39;Form/Checkbox&#39;: [&#39;States&#39;],
+  &#39;Toggle/Switch&#39;: [&#39;Colors&#39;],
+  &#39;Toggle/ToggleVariants&#39;: [&#39;VariantsAndSizes&#39;],
+  &#39;DatePicker/DatePicker&#39;: [&#39;Modes&#39;],
+  &#39;Notification/BaseNotification&#39;: [&#39;Variants&#39;],
+  &#39;Notification/Toaster&#39;: [&#39;Variants&#39;],
+  &#39;Layout/PageHeader&#39;: [&#39;WithActions&#39;],
+  &#39;Gallery/Gallery&#39;: [&#39;CustomCards&#39;],
+  &#39;Avatar/Avatar&#39;: [&#39;Default&#39;, &#39;Sizes&#39;],
+}
+
+const wideComponents = new Set([
+  &#39;Button/Button&#39;,
+  &#39;Button/GlassIconButton&#39;,
+  &#39;Button/GradientButton&#39;,
+  &#39;Button/StarBorderButton&#39;,
+  &#39;Badge/GradientChip&#39;,
+  &#39;Chart/Chart&#39;,
+  &#39;Chart/DonutChart&#39;,
+  &#39;Avatar/Avatar&#39;,
+  &#39;Table/BaseTable&#39;,
+  &#39;Notification/BaseNotification&#39;,
+  &#39;Layout/LoginLayout&#39;,
+  &#39;Gallery/Gallery&#39;,
+])
+
+// These demos change the document or are designed for a full viewport.
+const isolatedHeights: Record&lt;string, number&gt; = {
+  &#39;Toggle/DarkLightToggle&#39;: 112,
+  &#39;Layout/LoginLayout&#39;: 440,
+  &#39;Effects/GlobalGlowCursor&#39;: 360,
+}
+
+function isExample(value: unknown): value is Example {
+  return typeof value === &#39;object&#39; &amp;&amp; value !== null &amp;&amp; !Array.isArray(value)
+}
+
+const components = Object.values(modules)
+  .map((module) =&gt; {
+    const { title, args, component, render } = module.default
+    const [category, name] = title.split(&#39;/&#39;)
+    const examples = Object.entries(module).flatMap(([key, value]) =&gt;
+      key !== &#39;default&#39; &amp;&amp; isExportStory(key, module.default) &amp;&amp; isExample(value)
+        ? [{ key, label: value.name ?? storyNameFromExport(key), story: value }]
+        : [],
+    )
+    const preferred = overviewExamples[title] ?? [&#39;Default&#39;]
+    const overview = examples.filter((example) =&gt; preferred.includes(example.key))
+
+    return {
+      title,
+      category,
+      name,
+      args,
+      component,
+      render,
+      examples,
+      overview: overview.length ? overview : examples.slice(0, 1),
+    }
+  })
+  .filter((component) =&gt; component.examples.length &gt; 0)
+
+type Component = (typeof components)[number]
+type Sample = Component[&#39;examples&#39;][number]
+
+const categories = [
+  ...new Set([...categoryOrder, ...components.map((component) =&gt; component.category)]),
+]
+  .map((name) =&gt; ({
+    name,
+    components: components
+      .filter((component) =&gt; component.category === name)
+      .sort((a, b) =&gt; Number(wideComponents.has(b.title)) - Number(wideComponents.has(a.title))),
+  }))
+  .filter((category) =&gt; category.components.length &gt; 0)
+
+function InlineExample({
+  component,
+  sample,
+  context,
+}: {
+  component: Component
+  sample: Sample
+  context: StoryContext
+}) {
+  const args = { ...component.args, ...sample.story.args }
+  const render = sample.story.render ?? component.render
+  if (render) return render(args, { ...context, args })
+
+  const Demo = component.component
+  return Demo ? &lt;Demo {...args} /&gt; : null
+}
+
+function ExamplePreview({
+  component,
+  sample,
+  context,
+}: {
+  component: Component
+  sample: Sample
+  context: StoryContext
+}) {
+  const height = isolatedHeights[component.title]
+  if (height) {
+    const params = new URLSearchParams({
+      id: toId(component.title, sample.label),
+      viewMode: &#39;story&#39;,
+      globals: `profile:${context.globals.profile};theme:${context.globals.theme}`,
+    })
+    return (
+      &lt;iframe
+        title={`${component.name} – ${sample.label}`}
+        src={`iframe.html?${params}`}
+        loading=&quot;lazy&quot;
+        className=&quot;w-full rounded-lg border border-border&quot;
+        height={height}
+      /&gt;
+    )
+  }
+
+  return &lt;InlineExample component={component} sample={sample} context={context} /&gt;
+}
+
+function ComponentPreview({ component, context }: { component: Component; context: StoryContext }) {
+  const [selection, setSelection] = useState(&#39;overview&#39;)
+  const samples =
+    selection === &#39;overview&#39;
+      ? component.overview
+      : selection === &#39;all&#39;
+      ? component.examples
+      : component.examples.filter((sample) =&gt; sample.key === selection)
+  const hasMultipleSamples = samples.length &gt; 1
+  const wide = wideComponents.has(component.title)
+  const chart = component.title === &#39;Chart/Chart&#39;
+
   return (
-    &lt;section className=&quot;min-w-0 space-y-4 rounded-2xl border border-border bg-card p-5 sm:p-6&quot;&gt;
-      &lt;h2 className=&quot;text-base font-semibold&quot;&gt;{title}&lt;/h2&gt;
-      {children}
-    &lt;/section&gt;
+    &lt;article
+      className={`min-w-0 rounded-xl border border-border bg-card p-4 ${
+        wide ? &#39;lg:col-span-2&#39; : &#39;&#39;
+      }`}
+    &gt;
+      &lt;div className=&quot;mb-4 flex flex-wrap items-center justify-between gap-2&quot;&gt;
+        &lt;h3 className=&quot;text-sm font-semibold&quot;&gt;{component.name}&lt;/h3&gt;
+        {component.examples.length &gt; 1 &amp;&amp; (
+          &lt;select
+            aria-label={`${component.name} example`}
+            className=&quot;max-w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-muted-foreground&quot;
+            value={selection}
+            onChange={(event) =&gt; setSelection(event.target.value)}
+          &gt;
+            &lt;option value=&quot;overview&quot;&gt;Overview&lt;/option&gt;
+            &lt;option value=&quot;all&quot;&gt;All examples&lt;/option&gt;
+            {component.examples.map((sample) =&gt; (
+              &lt;option key={sample.key} value={sample.key}&gt;
+                {sample.label}
+              &lt;/option&gt;
+            ))}
+          &lt;/select&gt;
+        )}
+      &lt;/div&gt;
+      &lt;div className={`grid min-w-0 gap-4 ${chart ? &#39;md:grid-cols-2&#39; : &#39;&#39;}`}&gt;
+        {samples.map((sample) =&gt; (
+          &lt;div key={sample.key} className=&quot;min-w-0 space-y-2&quot;&gt;
+            {hasMultipleSamples &amp;&amp; (
+              &lt;p className=&quot;text-xs font-medium text-muted-foreground&quot;&gt;
+                {chart &amp;&amp; sample.key === &#39;Default&#39; ? &#39;Bar&#39; : sample.label}
+              &lt;/p&gt;
+            )}
+            &lt;div className=&quot;-m-2 min-w-0 overflow-x-auto p-2&quot;&gt;
+              &lt;ExamplePreview
+                key={`${sample.key}-${context.globals.profile}`}
+                component={component}
+                sample={sample}
+                context={context}
+              /&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        ))}
+      &lt;/div&gt;
+    &lt;/article&gt;
   )
 }
 
 export const Gallery: Story = {
   render: function Demo(_, context) {
-    const {
-      Button,
-      StarBorderButton,
-      GradientButton,
-      FileExportButton,
-      GradientChip,
-      NormalChip,
-      StatusChip,
-      TrendChip,
-      Switch,
-      Checkbox,
-      Input,
-      BaseProgress,
-      BaseNotification,
-      GlassIconButton,
-    } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
-
     return (
-      &lt;main className=&quot;mx-auto max-w-6xl space-y-5&quot;&gt;
-        &lt;header className=&quot;py-4&quot;&gt;
+      &lt;main className=&quot;mx-auto max-w-7xl space-y-8 pb-8&quot;&gt;
+        &lt;header className=&quot;space-y-3 py-4&quot;&gt;
           &lt;h1 className=&quot;text-3xl font-bold tracking-tight&quot;&gt;Sinbad UI&lt;/h1&gt;
-          &lt;p className=&quot;mt-1 text-sm text-slate-500 dark:text-slate-400&quot;&gt;
+          &lt;p className=&quot;text-sm text-muted-foreground&quot;&gt;
             {context.globals.profile === &#39;coffee&#39; ? &#39;Quoc Hien Coffee&#39; : &#39;Trading Analyze&#39;}{&#39; &#39;}
             component gallery
+            {&#39; · &#39;}
+            {components.length} components
           &lt;/p&gt;
+          &lt;nav aria-label=&quot;Component categories&quot; className=&quot;flex flex-wrap gap-2&quot;&gt;
+            {categories.map(({ name }) =&gt; (
+              &lt;a
+                key={name}
+                href={`#${name}`}
+                className=&quot;rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent&quot;
+              &gt;
+                {name}
+              &lt;/a&gt;
+            ))}
+          &lt;/nav&gt;
         &lt;/header&gt;
-
-        &lt;Section title=&quot;Buttons&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            {([&#39;blue&#39;, &#39;green&#39;, &#39;red&#39;, &#39;orange&#39;, &#39;pink&#39;, &#39;yellow&#39;, &#39;purple&#39;, &#39;cyan&#39;] as const).map(
-              (color) =&gt; (
-                &lt;StarBorderButton key={color} color={color}&gt;
-                  &lt;Plus /&gt;
-                  {color}
-                &lt;/StarBorderButton&gt;
-              ),
-            )}
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            &lt;GradientButton color=&quot;blue&quot;&gt;Gradient&lt;/GradientButton&gt;
-            &lt;GradientButton color=&quot;green&quot; star&gt;
-              Gradient star
-            &lt;/GradientButton&gt;
-            &lt;Button variant=&quot;outline&quot;&gt;Outline&lt;/Button&gt;
-            &lt;Button variant=&quot;ghost&quot;&gt;Ghost&lt;/Button&gt;
-            &lt;Button isLoading&gt;Saving&lt;/Button&gt;
-            &lt;Button disabled&gt;Disabled&lt;/Button&gt;
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            &lt;FileExportButton format=&quot;excel&quot; className=&quot;w-auto&quot;&gt;
-              Export Excel
-            &lt;/FileExportButton&gt;
-            &lt;FileExportButton format=&quot;pdf&quot; className=&quot;w-auto&quot;&gt;
-              Export PDF
-            &lt;/FileExportButton&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-
-        &lt;Section title=&quot;Chips&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            {([&#39;blue&#39;, &#39;orange&#39;, &#39;green&#39;, &#39;purple&#39;, &#39;pink&#39;, &#39;cyan&#39;, &#39;red&#39;, &#39;slate&#39;] as const).map(
-              (color) =&gt; (
-                &lt;GradientChip key={color} text={color} color={color} /&gt;
-              ),
-            )}
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            {([&#39;blue&#39;, &#39;purple&#39;, &#39;amber&#39;, &#39;green&#39;, &#39;rose&#39;, &#39;cyan&#39;, &#39;slate&#39;] as const).map(
-              (color) =&gt; (
-                &lt;NormalChip key={color} text={color} color={color} /&gt;
-              ),
-            )}
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-            &lt;StatusChip color=&quot;green&quot; text=&quot;Active&quot; /&gt;
-            &lt;StatusChip color=&quot;orange&quot; text=&quot;Pending&quot; /&gt;
-            &lt;StatusChip color=&quot;red&quot; text=&quot;Urgent&quot; /&gt;
-            &lt;StatusChip color=&quot;blue&quot; text=&quot;Reviewed&quot; /&gt;
-            &lt;StatusChip color=&quot;gray&quot; text=&quot;Archived&quot; /&gt;
-            &lt;TrendChip text=&quot;+12.5%&quot; value={12.5} /&gt;
-            &lt;TrendChip text=&quot;-4.8%&quot; value={-4.8} /&gt;
-            &lt;TrendChip text=&quot;0.0%&quot; value={0} /&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-
-        &lt;div className=&quot;grid gap-5 lg:grid-cols-2&quot;&gt;
-          &lt;Section title=&quot;Form controls&quot;&gt;
-            &lt;div className=&quot;grid gap-3 sm:grid-cols-2&quot;&gt;
-              &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-                Search
-                &lt;Input type=&quot;search&quot; placeholder=&quot;Search records&quot; /&gt;
-              &lt;/label&gt;
-              &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-                Email
-                &lt;Input type=&quot;email&quot; placeholder=&quot;name@example.com&quot; /&gt;
-              &lt;/label&gt;
-            &lt;/div&gt;
-            &lt;div className=&quot;flex flex-wrap gap-5&quot;&gt;
-              {([&#39;green&#39;, &#39;orange&#39;, &#39;blue&#39;, &#39;red&#39;] as const).map((color) =&gt; (
-                &lt;label key={color} className=&quot;flex flex-col items-start gap-2 text-xs&quot;&gt;
-                  &lt;Switch color={color} defaultChecked aria-label={color} /&gt;
-                  {color}
-                &lt;/label&gt;
+        {categories.map(({ name, components }) =&gt; (
+          &lt;section key={name} id={name} className=&quot;scroll-mt-4 space-y-3&quot;&gt;
+            &lt;h2 className=&quot;text-xl font-semibold&quot;&gt;{name}&lt;/h2&gt;
+            &lt;div className=&quot;grid items-start gap-4 lg:grid-cols-2&quot;&gt;
+              {components.map((component) =&gt; (
+                &lt;ComponentPreview key={component.title} component={component} context={context} /&gt;
               ))}
             &lt;/div&gt;
-            &lt;div className=&quot;flex flex-wrap gap-4&quot;&gt;
-              &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-                &lt;Checkbox defaultChecked /&gt;
-                Checked
-              &lt;/label&gt;
-              &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-                &lt;Checkbox /&gt;
-                Unchecked
-              &lt;/label&gt;
-              &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-                &lt;Checkbox defaultChecked=&quot;indeterminate&quot; /&gt;
-                Partial
-              &lt;/label&gt;
-            &lt;/div&gt;
-          &lt;/Section&gt;
-          &lt;Section title=&quot;Progress&quot;&gt;
-            {[
-              { value: 25, color: &#39;from-blue-500 to-cyan-400&#39; },
-              { value: 50, color: &#39;from-emerald-500 to-teal-400&#39; },
-              { value: 75, color: &#39;from-amber-500 to-orange-400&#39; },
-            ].map(({ value, color }) =&gt; (
-              &lt;div key={value} className=&quot;space-y-2&quot;&gt;
-                &lt;span className=&quot;text-sm&quot;&gt;{value}%&lt;/span&gt;
-                &lt;BaseProgress value={value} indicatorClassName={color} /&gt;
-              &lt;/div&gt;
-            ))}
-          &lt;/Section&gt;
-        &lt;/div&gt;
-        &lt;Section title=&quot;Notifications&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap gap-3&quot;&gt;
-            &lt;BaseNotification variant=&quot;success&quot; title=&quot;Saved successfully&quot; compact /&gt;
-            &lt;BaseNotification variant=&quot;warning&quot; title=&quot;Review required&quot; compact /&gt;
-            &lt;BaseNotification variant=&quot;error&quot; title=&quot;Unable to save&quot; compact /&gt;
-            &lt;BaseNotification variant=&quot;info&quot; title=&quot;New update&quot; compact /&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-        &lt;Section title=&quot;GlassIconButton&quot;&gt;
-          &lt;div className=&quot;flex flex-wrap items-center gap-6&quot;&gt;
-            &lt;GlassIconButton color=&quot;blue&quot; icon={&lt;Settings /&gt;} label=&quot;Settings&quot; size={60} /&gt;
-            &lt;GlassIconButton color=&quot;purple&quot; icon={&lt;Star /&gt;} label=&quot;Favorites&quot; size={60} /&gt;
-            &lt;GlassIconButton color=&quot;green&quot; icon={&lt;ArrowDownToLine /&gt;} label=&quot;Export&quot; size={60} /&gt;
-            &lt;GlassIconButton color=&quot;orange&quot; icon={&lt;Bell /&gt;} label=&quot;Alerts&quot; size={60} /&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
+          &lt;/section&gt;
+        ))}
       &lt;/main&gt;
     )
   },
@@ -11928,6 +12078,10 @@ export const Gallery: Story = {
       <div class="note-title">Info</div>
       <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
     </div>
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">Specify an @import jsdoc tag on your component or your stories meta such as @import import { ComponentGallery } from &#39;my-design-system&#39;;</div>
+    </div>
         </div>
     
     
@@ -11935,12 +12089,7 @@ export const Gallery: Story = {
           
           
           
-          <div class="note ok">
-                <div class="row">
-                  <span class="ex-name">Imports</span>
-                </div>
-                <pre><code>import { ArrowDownToLine, Bell, Plus, Settings, Star } from 'lucide-react';</code></pre>
-              </div>
+          
           
           
             <div class="note ok">
@@ -11951,155 +12100,38 @@ export const Gallery: Story = {
               
               
               <pre><code>const Gallery = function Demo(_, context) {
-  const {
-    Button,
-    StarBorderButton,
-    GradientButton,
-    FileExportButton,
-    GradientChip,
-    NormalChip,
-    StatusChip,
-    TrendChip,
-    Switch,
-    Checkbox,
-    Input,
-    BaseProgress,
-    BaseNotification,
-    GlassIconButton,
-  } = context.globals.profile === &#39;coffee&#39; ? Coffee : Trading
-
   return (
-    &lt;main className=&quot;mx-auto max-w-6xl space-y-5&quot;&gt;
-      &lt;header className=&quot;py-4&quot;&gt;
+    &lt;main className=&quot;mx-auto max-w-7xl space-y-8 pb-8&quot;&gt;
+      &lt;header className=&quot;space-y-3 py-4&quot;&gt;
         &lt;h1 className=&quot;text-3xl font-bold tracking-tight&quot;&gt;Sinbad UI&lt;/h1&gt;
-        &lt;p className=&quot;mt-1 text-sm text-slate-500 dark:text-slate-400&quot;&gt;
+        &lt;p className=&quot;text-sm text-muted-foreground&quot;&gt;
           {context.globals.profile === &#39;coffee&#39; ? &#39;Quoc Hien Coffee&#39; : &#39;Trading Analyze&#39;}{&#39; &#39;}
           component gallery
+          {&#39; · &#39;}
+          {components.length} components
         &lt;/p&gt;
+        &lt;nav aria-label=&quot;Component categories&quot; className=&quot;flex flex-wrap gap-2&quot;&gt;
+          {categories.map(({ name }) =&gt; (
+            &lt;a
+              key={name}
+              href={`#${name}`}
+              className=&quot;rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent&quot;
+            &gt;
+              {name}
+            &lt;/a&gt;
+          ))}
+        &lt;/nav&gt;
       &lt;/header&gt;
-
-      &lt;Section title=&quot;Buttons&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          {([&#39;blue&#39;, &#39;green&#39;, &#39;red&#39;, &#39;orange&#39;, &#39;pink&#39;, &#39;yellow&#39;, &#39;purple&#39;, &#39;cyan&#39;] as const).map(
-            (color) =&gt; (
-              &lt;StarBorderButton key={color} color={color}&gt;
-                &lt;Plus /&gt;
-                {color}
-              &lt;/StarBorderButton&gt;
-            ),
-          )}
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          &lt;GradientButton color=&quot;blue&quot;&gt;Gradient&lt;/GradientButton&gt;
-          &lt;GradientButton color=&quot;green&quot; star&gt;
-            Gradient star
-          &lt;/GradientButton&gt;
-          &lt;Button variant=&quot;outline&quot;&gt;Outline&lt;/Button&gt;
-          &lt;Button variant=&quot;ghost&quot;&gt;Ghost&lt;/Button&gt;
-          &lt;Button isLoading&gt;Saving&lt;/Button&gt;
-          &lt;Button disabled&gt;Disabled&lt;/Button&gt;
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          &lt;FileExportButton format=&quot;excel&quot; className=&quot;w-auto&quot;&gt;
-            Export Excel
-          &lt;/FileExportButton&gt;
-          &lt;FileExportButton format=&quot;pdf&quot; className=&quot;w-auto&quot;&gt;
-            Export PDF
-          &lt;/FileExportButton&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
-
-      &lt;Section title=&quot;Chips&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          {([&#39;blue&#39;, &#39;orange&#39;, &#39;green&#39;, &#39;purple&#39;, &#39;pink&#39;, &#39;cyan&#39;, &#39;red&#39;, &#39;slate&#39;] as const).map(
-            (color) =&gt; (
-              &lt;GradientChip key={color} text={color} color={color} /&gt;
-            ),
-          )}
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          {([&#39;blue&#39;, &#39;purple&#39;, &#39;amber&#39;, &#39;green&#39;, &#39;rose&#39;, &#39;cyan&#39;, &#39;slate&#39;] as const).map(
-            (color) =&gt; (
-              &lt;NormalChip key={color} text={color} color={color} /&gt;
-            ),
-          )}
-        &lt;/div&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-3&quot;&gt;
-          &lt;StatusChip color=&quot;green&quot; text=&quot;Active&quot; /&gt;
-          &lt;StatusChip color=&quot;orange&quot; text=&quot;Pending&quot; /&gt;
-          &lt;StatusChip color=&quot;red&quot; text=&quot;Urgent&quot; /&gt;
-          &lt;StatusChip color=&quot;blue&quot; text=&quot;Reviewed&quot; /&gt;
-          &lt;StatusChip color=&quot;gray&quot; text=&quot;Archived&quot; /&gt;
-          &lt;TrendChip text=&quot;+12.5%&quot; value={12.5} /&gt;
-          &lt;TrendChip text=&quot;-4.8%&quot; value={-4.8} /&gt;
-          &lt;TrendChip text=&quot;0.0%&quot; value={0} /&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
-
-      &lt;div className=&quot;grid gap-5 lg:grid-cols-2&quot;&gt;
-        &lt;Section title=&quot;Form controls&quot;&gt;
-          &lt;div className=&quot;grid gap-3 sm:grid-cols-2&quot;&gt;
-            &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-              Search
-              &lt;Input type=&quot;search&quot; placeholder=&quot;Search records&quot; /&gt;
-            &lt;/label&gt;
-            &lt;label className=&quot;space-y-1.5 text-sm&quot;&gt;
-              Email
-              &lt;Input type=&quot;email&quot; placeholder=&quot;name@example.com&quot; /&gt;
-            &lt;/label&gt;
-          &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap gap-5&quot;&gt;
-            {([&#39;green&#39;, &#39;orange&#39;, &#39;blue&#39;, &#39;red&#39;] as const).map((color) =&gt; (
-              &lt;label key={color} className=&quot;flex flex-col items-start gap-2 text-xs&quot;&gt;
-                &lt;Switch color={color} defaultChecked aria-label={color} /&gt;
-                {color}
-              &lt;/label&gt;
+      {categories.map(({ name, components }) =&gt; (
+        &lt;section key={name} id={name} className=&quot;scroll-mt-4 space-y-3&quot;&gt;
+          &lt;h2 className=&quot;text-xl font-semibold&quot;&gt;{name}&lt;/h2&gt;
+          &lt;div className=&quot;grid items-start gap-4 lg:grid-cols-2&quot;&gt;
+            {components.map((component) =&gt; (
+              &lt;ComponentPreview key={component.title} component={component} context={context} /&gt;
             ))}
           &lt;/div&gt;
-          &lt;div className=&quot;flex flex-wrap gap-4&quot;&gt;
-            &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-              &lt;Checkbox defaultChecked /&gt;
-              Checked
-            &lt;/label&gt;
-            &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-              &lt;Checkbox /&gt;
-              Unchecked
-            &lt;/label&gt;
-            &lt;label className=&quot;flex items-center gap-2 text-sm&quot;&gt;
-              &lt;Checkbox defaultChecked=&quot;indeterminate&quot; /&gt;
-              Partial
-            &lt;/label&gt;
-          &lt;/div&gt;
-        &lt;/Section&gt;
-        &lt;Section title=&quot;Progress&quot;&gt;
-          {[
-            { value: 25, color: &#39;from-blue-500 to-cyan-400&#39; },
-            { value: 50, color: &#39;from-emerald-500 to-teal-400&#39; },
-            { value: 75, color: &#39;from-amber-500 to-orange-400&#39; },
-          ].map(({ value, color }) =&gt; (
-            &lt;div key={value} className=&quot;space-y-2&quot;&gt;
-              &lt;span className=&quot;text-sm&quot;&gt;{value}%&lt;/span&gt;
-              &lt;BaseProgress value={value} indicatorClassName={color} /&gt;
-            &lt;/div&gt;
-          ))}
-        &lt;/Section&gt;
-      &lt;/div&gt;
-      &lt;Section title=&quot;Notifications&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap gap-3&quot;&gt;
-          &lt;BaseNotification variant=&quot;success&quot; title=&quot;Saved successfully&quot; compact /&gt;
-          &lt;BaseNotification variant=&quot;warning&quot; title=&quot;Review required&quot; compact /&gt;
-          &lt;BaseNotification variant=&quot;error&quot; title=&quot;Unable to save&quot; compact /&gt;
-          &lt;BaseNotification variant=&quot;info&quot; title=&quot;New update&quot; compact /&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
-      &lt;Section title=&quot;GlassIconButton&quot;&gt;
-        &lt;div className=&quot;flex flex-wrap items-center gap-6&quot;&gt;
-          &lt;GlassIconButton color=&quot;blue&quot; icon={&lt;Settings /&gt;} label=&quot;Settings&quot; size={60} /&gt;
-          &lt;GlassIconButton color=&quot;purple&quot; icon={&lt;Star /&gt;} label=&quot;Favorites&quot; size={60} /&gt;
-          &lt;GlassIconButton color=&quot;green&quot; icon={&lt;ArrowDownToLine /&gt;} label=&quot;Export&quot; size={60} /&gt;
-          &lt;GlassIconButton color=&quot;orange&quot; icon={&lt;Bell /&gt;} label=&quot;Alerts&quot; size={60} /&gt;
-        &lt;/div&gt;
-      &lt;/Section&gt;
+        &lt;/section&gt;
+      ))}
     &lt;/main&gt;
   )
 };</code></pre>
