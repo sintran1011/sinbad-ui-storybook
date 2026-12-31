@@ -254,6 +254,17 @@
         "actualName": "GlassIconButton",
         "exportName": "GlassIconButton",
         "props": {
+          "asChild": {
+            "required": false,
+            "tsType": {
+              "name": "boolean"
+            },
+            "description": "",
+            "defaultValue": {
+              "value": "false",
+              "computed": false
+            }
+          },
           "children": {
             "required": false,
             "tsType": {
@@ -7786,6 +7797,6 @@
   },
   "meta": {
     "docgen": "react-docgen",
-    "durationMs": 2283
+    "durationMs": 2220
   }
 }
